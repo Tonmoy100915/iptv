@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Live TV Streaming</title>
-    <!-- Tailwind CSS & DaisyUI -->
     <link href="https://cdn.jsdelivr.net/npm/daisyui@3.9.0/dist/full.css" rel="stylesheet" type="text/css" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
@@ -40,7 +39,6 @@
 </head>
 <body class="bg-[#000000] text-[#b3b3b3] h-screen overflow-hidden flex flex-col font-sans">
 
-    <!-- Header -->
     <header class="glass-header p-4 shadow-lg flex items-center justify-between z-30 border-b border-[#282828]">
         <h1 class="text-xl md:text-2xl font-bold text-white tracking-wider flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-[#1DB954]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -53,15 +51,12 @@
         </div>
     </header>
 
-    <!-- Main Content Area -->
     <div class="flex flex-col md:flex-row flex-1 overflow-hidden relative">
         
-        <!-- Video Player Section -->
-        <main class="w-full md:flex-1 flex flex-col bg-gradient-to-b from-[#181818] to-[#000000] p-0 md:p-6 order-1 md:order-2 z-20 shadow-2xl md:shadow-none border-b md:border-b-0 border-[#282828]">
+        <main class="w-full md:flex-1 flex flex-col bg-gradient-to-b from-[#181818] to-[#000000] p-0 md:p-6 order-1 md:order-2 z-20 shadow-2xl md:shadow-none border-b md:border-b-0 border-[#282828] min-w-0">
             <div class="w-full md:max-w-5xl md:mx-auto aspect-video bg-[#000000] md:rounded-xl overflow-hidden relative shadow-lg ring-1 ring-[#282828]">
                 <video id="video-player" class="w-full h-full object-contain" controls autoplay></video>
                 
-                <!-- Placeholder -->
                 <div id="player-placeholder" class="absolute inset-0 flex flex-col items-center justify-center bg-[#121212] z-10 pointer-events-none transition-opacity duration-300">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-[#535353] mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
@@ -71,15 +66,13 @@
                 </div>
             </div>
             
-            <div class="p-4 md:p-0 md:mt-6 text-left w-full md:max-w-5xl md:mx-auto">
-                <h2 id="now-playing-title" class="text-xl md:text-3xl font-bold text-white mb-1 drop-shadow-md">Ready to Play</h2>
-                <p id="now-playing-url" class="text-xs md:text-sm text-[#535353] break-all truncate"></p>
+            <div class="p-4 md:p-0 md:mt-6 text-left w-full md:max-w-5xl md:mx-auto min-w-0">
+                <h2 id="now-playing-title" class="text-xl md:text-3xl font-bold text-white mb-1 drop-shadow-md truncate">Ready to Play</h2>
+                <p id="now-playing-url" class="text-xs md:text-sm text-[#535353] truncate"></p>
             </div>
         </main>
 
-        <!-- Sidebar: Channel List -->
-        <aside class="w-full md:w-80 bg-[#121212] overflow-y-auto flex flex-col order-2 md:order-1 border-r-0 md:border-r border-[#282828] pb-4 md:pb-0">
-            <!-- Search Bar -->
+        <aside class="w-full md:w-80 md:min-w-[20rem] md:max-w-[20rem] flex-shrink-0 bg-[#121212] overflow-y-auto flex flex-col order-2 md:order-1 border-r-0 md:border-r border-[#282828] pb-4 md:pb-0">
             <div class="p-4 sticky top-0 glass-header z-10 border-b border-[#282828]">
                 <div class="relative">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 absolute left-3 top-3 text-[#535353]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -89,16 +82,13 @@
                 </div>
             </div>
             
-            <!-- List -->
             <ul id="channel-list" class="menu p-3 w-full gap-2">
-                <!-- Channels will be injected here by JS -->
-            </ul>
+                </ul>
         </aside>
 
     </div>
 
-    <!-- Developer Footer -->
-    <footer class="bg-[#000000] py-3 text-center border-t border-[#282828] z-30 w-full">
+    <footer class="bg-[#000000] py-3 text-center border-t border-[#282828] z-30 w-full flex-shrink-0">
         <p class="text-xs md:text-sm text-[#535353] tracking-wide">
             Created with <span class="text-red-500">❤</span> by <span class="text-[#1DB954] font-semibold hover:text-white transition-colors cursor-pointer">Mohammad Reza Uddin</span>
         </p>
@@ -106,11 +96,38 @@
 
     <script>
         const PLAYLIST_URLS = [
-            'https://iptv-org.github.io/iptv/categories/sports.m3u',
+            'https://aponn.vercel.app/iptv.m3u',
             'https://iptv-org.github.io/iptv/countries/bd.m3u',
             'https://raw.githubusercontent.com/sanjoykb/-KB-TV-Playlist/refs/heads/main/Github%20Auto%20Update%20Channel.m3u'
-             // <-- Apnar dewa notun Sports link ekhane add kora holo
         ];
+
+        // Apnar dewa notun list ta ekhane add kora hoyeche
+        const CUSTOM_CHANNELS = [
+            
+            {"name": "Football World Cup 2026 Sky", "url": "https://d1211whpimeups.cloudfront.net/smil:rtbgo/chunklist.m3u8"},
+            {"name": "Football World Cup 2026 (4K)", "url": "http://ytoxw6un.ottclub.xyz/iptv/KCUHA6DGYYVA8ZZFUPQV3KZH/6408/index.m3u8"},
+            
+           
+            {"name": "DAZN COMBAT", "url": "https://dazn-combat-rakuten.amagi.tv/hls/amagi_hls_data_rakutenAA-dazn-combat-rakuten/CDN/master.m3u8"},
+            {"name": "বিটিভি", "url": "https://owrcovcrpy.gpcdn.net/bpk-tv/1709/output/index.m3u8"},
+            {"name": "মাই টিভি", "url": "http://116.204.149.16/mytv/index.m3u8"},
+            {"name": "RAJDHANI TV", "url": "https://sm-monirul.top/toffee/play/rajdhani_tv.m3u8"},
+           
+            
+            
+            {"name": "DSports", "url": "http://147.135.114.221:8001/play/a00m/index.m3u8"},
+            
+            
+            {"name": "BEIN Sports 1 1080P", "url": "https://andro.226503.xyz/checklist/androstreamlivebs1.m3u8"},
+            
+            
+            
+            {"name": "SPORT ITALIA 🇮🇹", "url": "https://amg01370-italiansportcom-sportitalia-rakuten-3hmdb.amagi.tv/amRdirect/ads_pod_type=playerpage_midroll&ads_env=prod&ads_ppid=&ads_rtvid=271861&ads_streaming_id=4f185419-74f6-4564-8ea9-4cdc60746e2f&ads_amagi_channel=781&ads_device_type=web&ads_device_model=&ads_device_year=&ads_player_width=&ads_rtv_content_language=ita&ads_market=it&ads_rtv_content_id=3741&ads_device_make=&ads_user_type=visitor&ads_content_classification=6&ads_gdpr_consent=&ads_device_lmt=1&ads_player_height=&uid=1gnmqg5gu-qsvc-bfo-gaq3-3dgjgexshpe/hls/amagi_hls_data_rakutenAA-sportitalia-rakuten/CDN/1920x1080_4540800/chunklist.m3u8"},
+            {"name": "L`Equipe 🇫🇷", "url": "https://jmp2.uk/stvp-FR200016Y5"},
+            {"name": "Fox Sports 🇮🇳", "url": "http://y3fqd48g.megatv.fun/iptv/NRLXRWSBWBPLN4/19146/index.m3u8"},
+            {"name": "Star Sports 2 Hindi HD (1080p)", "url": "http://103.157.248.140:8000/play/a01m/index.m3u8"},
+        ];
+
         let allChannels = [];
         let hls;
 
@@ -120,6 +137,16 @@
 
         async function fetchAndParseM3U() {
             try {
+                // Insert User Custom Channels First
+                CUSTOM_CHANNELS.forEach(ch => {
+                    allChannels.push({
+                        name: ch.name,
+                        url: ch.url,
+                        logo: 'https://via.placeholder.com/150x150/242424/FFFFFF?text=TV'
+                    });
+                });
+
+                // Fetch external playlists
                 const fetchPromises = PLAYLIST_URLS.map(url => fetch(url).then(res => res.text()));
                 const results = await Promise.all(fetchPromises);
                 
@@ -140,7 +167,9 @@
 
                         } else if (line !== '' && !line.startsWith('#')) {
                             currentChannel.url = line;
-                            allChannels.push(currentChannel);
+                            if(currentChannel.name && currentChannel.url) {
+                                allChannels.push(currentChannel);
+                            }
                             currentChannel = {}; 
                         }
                     }
@@ -161,12 +190,13 @@
 
             channels.forEach((channel) => {
                 const li = document.createElement('li');
+                // Added min-w-0 to prevent flex from stretching, overflow-hidden and truncate for long names
                 li.innerHTML = `
-                    <a href="#" class="channel-btn flex items-center gap-4 p-3 rounded-xl text-[#b3b3b3]" data-url="${channel.url}" data-name="${channel.name}">
-                        <div class="w-12 h-12 bg-[#242424] rounded-lg p-1 flex-shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
+                    <a href="#" class="channel-btn flex items-center gap-3 p-3 rounded-xl text-[#b3b3b3] w-full overflow-hidden" data-url="${channel.url}" data-name="${channel.name}">
+                        <div class="w-10 h-10 bg-[#242424] rounded-lg p-1 flex-shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
                             <img src="${channel.logo}" alt="logo" class="w-full h-full object-contain" onerror="this.src='https://via.placeholder.com/150x150/242424/FFFFFF?text=TV'">
                         </div>
-                        <span class="font-semibold text-sm truncate flex-1 tracking-wide text-white">${channel.name}</span>
+                        <span class="font-semibold text-sm truncate flex-1 tracking-wide text-white min-w-0" title="${channel.name}">${channel.name}</span>
                     </a>
                 `;
                 
@@ -192,7 +222,8 @@
             document.getElementById('now-playing-title').innerText = name;
             document.getElementById('now-playing-url').innerText = url;
 
-            if (Hls.isSupported()) {
+            // Adding support for standard urls. Note: .mpd (DASH) will only work if browser natively supports it or if we integrate dash.js in future.
+            if (Hls.isSupported() && url.includes('.m3u8')) {
                 if (hls) {
                     hls.destroy(); 
                 }
@@ -220,7 +251,7 @@
                     }
                 });
 
-            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            } else {
                 video.src = url;
                 video.addEventListener('loadedmetadata', function() {
                     video.play();
