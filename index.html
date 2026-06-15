@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="black">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live TV Streaming</title>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@3.9.0/dist/full.css" rel="stylesheet" type="text/css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+    
+    <style>
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #121212; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        
+        .active-channel {
+            background-color: #1DB954; /* Green accent color */
+            color: #fff !important;
+        }
+    </style>
+</head>
+<body class="bg-[#121212] text-gray-200 h-screen overflow-hidden flex flex-col font-sans">
+
+    <header class="bg-[#000000] p-4 shadow-md flex items-center justify-between z-10">
+        <h1 class="text-2xl font-bold text-white tracking-wider flex items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[#1DB954]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Live TV Player
+        </h1>
+        <div class="text-sm text-gray-400" id="status-text">Loading playlists...</div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <aside class="w-80 bg-[#181818] overflow-y-auto border-r border-[#282828] flex flex-col">
+            <div class="p-4 sticky top-0 bg-[#181818] z-10 border-b border-[#282828]">
+                <input type="text" id="searchInput" placeholder="Search channels..." class="input input-bordered w-full bg-[#2a2a2a] text-white border-none focus:ring-2 focus:ring-[#1DB954]" onkeyup="filterChannels()">
+            </div>
+            <ul id="channel-list" class="menu p-2 w-full gap-1">
+                </ul>
+        </aside>
+
+        <main class="flex-1 flex flex-col items-center justify-center bg-black p-6 relative">
+            <div class="w-full max-w-5xl aspect-video bg-[#121212] rounded-xl overflow-hidden shadow-2xl relative border border-[#282828]">
+                <video id="video-player" class="w-full h-full object-contain" controls autoplay></video>
+                
+                <div id="player-placeholder" class="absolute inset-0 flex flex-col items-center justify-center bg-[#121212] z-10 pointer-events-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-20 w-20 text-gray-600 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <p class="text-gray-500 text-lg">Select a channel from the list to start watching</p>
+                </div>
+            </div>
+            
+            <div class="mt-6 text-center w-full max-w-5xl text-left">
+                <h2 id="now-playing-title" class="text-3xl font-bold text-white mb-2">Ready to Play</h2>
+                <p id="now-playing-url" class="text-sm text-gray-500 break-all"></p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // M3U Links (BD, Brazil, India added)
+        const PLAYLIST_URLS = [
+            'https://iptv-org.github.io/iptv/countries/bd.m3u', // Bangladesh
+            'https://iptv-org.github.io/iptv/countries/br.m3u', // Brazil
+            'https://iptv-org.github.io/iptv/countries/in.m3u', // India
+        ];
+        let allChannels = [];
+        let hls;
+
+        const video = document.getElementById('video-player');
+        const placeholder = document.getElementById('player-placeholder');
+
+        async function fetchAndParseM3U() {
+            try {
+                document.getElementById('status-text').innerText = "Loading playlists...";
+                
+                // Fetch all playlists at the same time
+                const fetchPromises = PLAYLIST_URLS.map(url => fetch(url).then(res => res.text()));
+                const results = await Promise.all(fetchPromises);
+                
+                // Parse each playlist
+                results.forEach(text => {
+                    const lines = text.split('\n');
+                    let currentChannel = {};
+
+                    for (let i = 0; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        
+                        if (line.startsWith('#EXTINF:')) {
+                            const nameMatch = line.match(/,(.+)$/);
+                            if (nameMatch) currentChannel.name = nameMatch[1].trim();
+                            
+                            const logoMatch = line.match(/tvg-logo="([^"]+)"/);
+                            if (logoMatch) currentChannel.logo = logoMatch[1];
+                            else currentChannel.logo = 'https://via.placeholder.com/150x150/282828/FFFFFF?text=TV';
+
+                        } else if (line !== '' && !line.startsWith('#')) {
+                            currentChannel.url = line;
+                            allChannels.push(currentChannel);
+                            currentChannel = {}; 
+                        }
+                    }
+                });
+
+                document.getElementById('status-text').innerText = `${allChannels.length} Channels Loaded`;
+                renderChannels(allChannels);
+
+            } catch (error) {
+                console.error("Error fetching playlist:", error);
+                document.getElementById('status-text').innerText = "Failed to load playlists!";
+            }
+        }
+
+        function renderChannels(channels) {
+            const listElement = document.getElementById('channel-list');
+            listElement.innerHTML = '';
+
+            channels.forEach((channel) => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <a href="#" class="channel-btn flex items-center gap-3 p-3 rounded-lg hover:bg-[#282828] transition-colors text-gray-300" data-url="${channel.url}" data-name="${channel.name}">
+                        <img src="${channel.logo}" alt="logo" class="w-10 h-10 object-contain bg-white rounded p-1" onerror="this.src='https://via.placeholder.com/150x150/282828/FFFFFF?text=TV'">
+                        <span class="font-medium truncate">${channel.name}</span>
+                    </a>
+                `;
+                
+                li.querySelector('a').addEventListener('click', (e) => {
+                    e.preventDefault();
+                    document.querySelectorAll('.channel-btn').forEach(btn => btn.classList.remove('active-channel'));
+                    e.currentTarget.classList.add('active-channel');
+                    playChannel(channel.url, channel.name);
+                });
+
+                listElement.appendChild(li);
+            });
+        }
+
+        function playChannel(url, name) {
+            placeholder.style.display = 'none'; 
+            document.getElementById('now-playing-title').innerText = name;
+            document.getElementById('now-playing-url').innerText = url;
+
+            if (Hls.isSupported()) {
+                if (hls) {
+                    hls.destroy(); 
+                }
+                hls = new Hls();
+                hls.loadSource(url);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                    video.play().catch(e => console.log("Auto-play blocked", e));
+                });
+                
+                hls.on(Hls.Events.ERROR, function (event, data) {
+                    if (data.fatal) {
+                        switch (data.type) {
+                            case Hls.ErrorTypes.NETWORK_ERROR:
+                                document.getElementById('now-playing-title').innerText = `${name} (CORS / Network Error)`;
+                                hls.destroy();
+                                break;
+                            case Hls.ErrorTypes.MEDIA_ERROR:
+                                hls.recoverMediaError();
+                                break;
+                            default:
+                                hls.destroy();
+                                break;
+                        }
+                    }
+                });
+
+            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                video.src = url;
+                video.addEventListener('loadedmetadata', function() {
+                    video.play();
+                });
+            }
+        }
+
+        function filterChannels() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allChannels.filter(channel => 
+                channel.name.toLowerCase().includes(searchTerm)
+            );
+            renderChannels(filtered);
+        }
+
+        fetchAndParseM3U();
+    </script>
+</body>
+</html>
