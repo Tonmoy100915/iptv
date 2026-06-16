@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Live TV Streaming</title>
     
-    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
-    
     <link href="https://cdn.jsdelivr.net/npm/daisyui@3.9.0/dist/full.css" rel="stylesheet" type="text/css" />
     <script src="https://cdn.tailwindcss.com"></script>
     
@@ -14,13 +12,11 @@
     <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
     
     <style>
-        /* Modern Spotify-style Scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #535353; border-radius: 10px; }
         ::-webkit-scrollbar-thumb:hover { background: #b3b3b3; }
         
-        /* Smooth transitions */
         .channel-btn { transition: all 0.2s ease-in-out; }
         .channel-btn:hover { background-color: #2a2a2a; }
         
@@ -34,14 +30,12 @@
             background-color: #ffffff;
         }
 
-        /* Glassmorphism for mobile header */
         .glass-header {
             background: rgba(0, 0, 0, 0.85);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
         }
         
-        /* Layout fixes to guarantee scrolling */
         html, body {
             height: 100%;
             width: 100%;
@@ -116,8 +110,7 @@
             'https://go.skym3u.top/ik5m.m3u',
             'https://aponn.vercel.app/iptv.m3u',
             'https://iptv-org.github.io/iptv/countries/bd.m3u',
-            'https://raw.githubusercontent.com/sanjoykb/-KB-TV-Playlist/refs/heads/main/Github%20Auto%20Update%20Channel.m3u',
-            ' https://iptv-org.github.io/iptv/countries/be.m3u'
+            'https://raw.githubusercontent.com/sanjoykb/-KB-TV-Playlist/refs/heads/main/Github%20Auto%20Update%20Channel.m3u'
         ];
 
         const CUSTOM_CHANNELS = [
@@ -154,11 +147,24 @@
                     });
                 });
 
-                // Fetch external playlists
-                const fetchPromises = PLAYLIST_URLS.map(url => fetch(url).then(res => res.text()));
+                // Fetch external playlists SAFELY (CORS error won't break the whole app now)
+                const fetchPromises = PLAYLIST_URLS.map(url => 
+                    fetch(url)
+                        .then(res => {
+                            if(!res.ok) throw new Error("Network Error");
+                            return res.text();
+                        })
+                        .catch(err => {
+                            console.warn(`Failed to fetch ${url}. Skipping...`);
+                            return ""; // Return empty string if failed
+                        })
+                );
+                
                 const results = await Promise.all(fetchPromises);
                 
                 results.forEach(text => {
+                    if(!text) return; // Skip if text is empty (failed fetch)
+                    
                     const lines = text.split('\n');
                     let currentChannel = {};
 
@@ -183,11 +189,15 @@
                     }
                 });
 
-                statusText.innerHTML = `<span class="inline-block w-2 h-2 bg-[#1DB954] rounded-full mr-2"></span> ${allChannels.length} Channels`;
-                renderChannels(allChannels);
+                if(allChannels.length > 0) {
+                    statusText.innerHTML = `<span class="inline-block w-2 h-2 bg-[#1DB954] rounded-full mr-2"></span> ${allChannels.length} Channels`;
+                    renderChannels(allChannels);
+                } else {
+                    statusText.innerHTML = `<span class="inline-block w-2 h-2 bg-red-500 rounded-full mr-2"></span> No Channels Found`;
+                }
 
             } catch (error) {
-                console.error("Error fetching playlist:", error);
+                console.error("Error in fetching:", error);
                 statusText.innerHTML = `<span class="inline-block w-2 h-2 bg-red-500 rounded-full mr-2"></span> Failed to load!`;
             }
         }
@@ -232,16 +242,14 @@
             video.load();
 
             if (url.includes('.mpd')) {
-                // Play DASH Streams
                 if (typeof dashjs !== 'undefined') {
                     dashPlayer = dashjs.MediaPlayer().create();
                     dashPlayer.initialize(video, url, true);
                     dashPlayer.on(dashjs.MediaPlayer.events.ERROR, function () {
-                        document.getElementById('now-playing-title').innerText = `${name} (DASH Stream Offline / Blocked)`;
+                        document.getElementById('now-playing-title').innerText = `${name} (DASH Stream Offline / CORS Blocked)`;
                     });
                 }
             } else if (Hls.isSupported() && !url.includes('.mp4')) {
-                // Play HLS Streams (Ekhon shob link ei block e asbe, extension thak ba na thak)
                 hlsPlayer = new Hls();
                 hlsPlayer.loadSource(url);
                 hlsPlayer.attachMedia(video);
@@ -251,32 +259,19 @@
                 
                 hlsPlayer.on(Hls.Events.ERROR, function (event, data) {
                     if (data.fatal) {
-                        switch (data.type) {
-                            case Hls.ErrorTypes.NETWORK_ERROR:
-                                document.getElementById('now-playing-title').innerText = `${name} (Stream Offline / Blocked)`;
-                                hlsPlayer.destroy();
-                                break;
-                            case Hls.ErrorTypes.MEDIA_ERROR:
-                                hlsPlayer.recoverMediaError();
-                                break;
-                            default:
-                                hlsPlayer.destroy();
-                                break;
-                        }
+                        document.getElementById('now-playing-title').innerText = `${name} (Stream Offline / HTTPS Blocked)`;
+                        hlsPlayer.destroy();
                     }
                 });
-
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                // Play HLS Streams (Native Apple/iOS Safari)
                 video.src = url;
                 video.addEventListener('loadedmetadata', function() {
                     video.play().catch(e => console.log("Auto-play blocked"));
                 });
                 video.addEventListener('error', function() {
-                    document.getElementById('now-playing-title').innerText = `${name} (Stream Offline / Blocked)`;
+                    document.getElementById('now-playing-title').innerText = `${name} (Stream Offline / HTTPS Blocked)`;
                 });
             } else {
-                // Fallback (Direct .mp4)
                 video.src = url;
                 video.play().catch(e => console.log("Auto-play blocked"));
             }
